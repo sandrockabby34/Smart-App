@@ -1,49 +1,821 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | SMART Patient App</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>App Launch - SMART on FHIR</title>
+  <!-- SMART on FHIR JavaScript Client Library v3.0.1 -->
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
 </head>
 <body>
-  <main>
-    <h1>Starting patient sign-in…</h1>
-    <p>You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.</p>
-    <p id="error"></p>
+  <main style="font-family: system-ui, -apple-system, sans-serif; max-width: 600px; margin: 2rem auto; padding: 1.5rem; text-align: center;">
+    <h1>Launching SMART on FHIR Patient Portal</h1>
+    <p>Connecting to EHR authorization server. Please wait while we redirect you...</p>
   </main>
   <script>
-    // Patient standalone against the SMART Health IT R4 sandbox.
-    // The sandbox reads the "/sim/..." segment and shows a patient login
-    // because the launch type is patient-standalone (the 3 below).
-    // A different iss on the query string wins, so the SMART Launcher can
-    // still start this same page.
-    var launchOptions = [
-      3, "", "", "AUTO",
-      0, 0, 0,
-      "", "", "", "", "", "", "",
-      0, 1, ""
-    ];
-
-    var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
-      + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
-      + "/fhir";
-
-    // authorize() redirects the browser. Code after it does not run
-    // unless the sandbox cannot be reached.
+    /**
+     * Function: launchSmartApp
+     * What it requests: Initiates SMART on FHIR OAuth2 authorization with required scopes.
+     * Which field it reads: Reads OAuth2 launch context parameters from the EHR query string.
+     * What the student should see: Browser redirects to the EHR login/consent page, then to index.html.
+     */
     FHIR.oauth2.authorize({
-      // Public client. The sandbox does not require a registered secret.
-      clientId: "my_web_app",
-      // launch/patient asks the sandbox to pick the patient during sign-in.
-      scope: "launch/patient openid fhirUser patient/Patient.read patient/AllergyIntolerance.read patient/Condition.read patient/MedicationRequest.read patient/Immunization.read patient/Observation.read",
-      // Must be this app's index.html. fhir-client turns the relative URL
-      // into the full GitHub Pages URL before sending it.
-      redirectUri: "index.html",
-      iss: sandboxIss
-    }).catch(function (error) {
-      document.querySelector("h1").textContent = "Could not start sign-in";
-      document.getElementById("error").textContent = error.message || String(error);
+      clientId: 'my_web_app',
+      scope: 'launch/patient openid fhirUser patient/Patient.read patient/Observation.read',
+      redirectUri: 'index.html'
     });
+  </script>
+</body>
+</html>
+2. Updated index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patient Health Record - SMART on FHIR</title>
+  <!-- SMART on FHIR JavaScript Client Library v3.0.1 -->
+  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <style>
+    /* Static CSS Styling for Patient Health Record Page */
+    :root {
+      --primary-color: #005a9c;
+      --primary-hover: #004070;
+      --bg-color: #f4f6f8;
+      --card-bg: #ffffff;
+      --text-color: #1a252c;
+      --text-muted: #596573;
+      --border-color: #d1d9e0;
+      --error-bg: #fdf2f2;
+      --error-text: #900b0b;
+      --error-border: #f8b4b4;
+      --empty-bg: #f9fafb;
+      --focus-ring: #0284c7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      line-height: 1.5;
+      padding: 1rem;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    /* Header & Navigation */
+    .app-header {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .app-header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary-color);
+    }
+
+    /* Buttons & Links */
+    .btn {
+      display: inline-block;
+      padding: 0.5rem 1rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-primary {
+      background-color: var(--primary-color);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover, .btn-primary:focus {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: #ffffff;
+      color: var(--primary-color);
+      border-color: var(--primary-color);
+    }
+
+    .btn-secondary:hover, .btn-secondary:focus {
+      background-color: #eef5fc;
+    }
+
+    .btn-outline {
+      background-color: transparent;
+      color: var(--text-color);
+      border-color: var(--border-color);
+    }
+
+    .btn-outline:hover, .btn-outline:focus {
+      background-color: #e9ecef;
+      border-color: #ced4da;
+    }
+
+    .btn:focus-visible, a:focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* Card Containers */
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .card-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      color: var(--text-color);
+      border-bottom: 2px solid var(--bg-color);
+      padding-bottom: 0.5rem;
+    }
+
+    /* Patient Identity Grid */
+    .patient-details-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1rem;
+    }
+
+    .detail-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .detail-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .detail-value {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-color);
+    }
+
+    /* Status & Alert Boxes */
+    .status-box {
+      padding: 1rem 1.25rem;
+      border-radius: 6px;
+      margin-bottom: 1.5rem;
+    }
+
+    .status-box.loading {
+      background-color: #eef6fc;
+      border: 1px solid #bce0fd;
+      color: #004070;
+      font-weight: 600;
+    }
+
+    .status-box.error, .status-box.error-inline {
+      background-color: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+      font-weight: 500;
+    }
+
+    .status-box.empty {
+      background-color: var(--empty-bg);
+      border: 1px dashed var(--border-color);
+      color: var(--text-muted);
+      font-style: italic;
+      text-align: center;
+      padding: 1.5rem;
+    }
+
+    /* Results Table */
+    .results-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.5rem;
+      text-align: left;
+    }
+
+    .results-table th, .results-table td {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .results-table th {
+      background-color: #f8fafc;
+      font-weight: 700;
+      color: var(--text-color);
+      font-size: 0.95rem;
+    }
+
+    .results-table tbody tr:last-child td, 
+    .results-table tbody tr:last-child th {
+      border-bottom: none;
+    }
+
+    .results-table th[scope="row"] {
+      font-weight: 600;
+      color: var(--text-color);
+    }
+
+    .results-table td {
+      font-size: 1rem;
+    }
+
+    .value-highlight {
+      font-weight: 600;
+    }
+
+    .not-recorded {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    /* Signed Out Actions */
+    .actions-list {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 600px) {
+      body {
+        padding: 0.5rem;
+      }
+      .app-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .results-table th, .results-table td {
+        padding: 0.65rem 0.5rem;
+        font-size: 0.9rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- SIGNED-OUT VIEW -->
+    <div id="signed-out-view" class="card" style="display: block;">
+      <h1 class="card-title">SMART on FHIR Patient Portal</h1>
+      <p>Welcome to the Patient Portal. Please sign in through your EHR provider to view your health record and recent observation results.</p>
+      <div class="actions-list">
+        <a href="launch.html" class="btn btn-primary">Sign in with SMART on FHIR</a>
+        <a href="https://launch.smarthealthit.org/" class="btn btn-secondary" target="_blank" rel="noopener">Health Check (SMART Launcher)</a>
+      </div>
+    </div>
+
+    <!-- SIGNED-IN VIEW -->
+    <div id="signed-in-view" style="display: none;">
+      
+      <!-- Top Header with Title and Sign Out -->
+      <header class="app-header">
+        <h1 id="page-main-title">Patient Record</h1>
+        <button type="button" class="btn btn-outline" id="sign-out-btn" onclick="signOut()">Sign Out</button>
+      </header>
+
+      <!-- Loading State Banner -->
+      <div id="loading-state" class="status-box loading" role="status" aria-live="polite">
+        <p>⏳ Requesting patient data and observations from FHIR server...</p>
+      </div>
+
+      <!-- Global Error Banner (When Patient read fails) -->
+      <div id="global-error" class="status-box error" style="display: none;" role="alert"></div>
+
+      <!-- Main Patient Content Container -->
+      <main id="patient-content" style="display: none;">
+        
+        <!-- Section 1: Patient Identity -->
+        <section class="card" aria-labelledby="identity-heading">
+          <h2 id="identity-heading" class="card-title">Patient Identity</h2>
+          <div class="patient-details-grid">
+            <div class="detail-item">
+              <span class="detail-label">Name</span>
+              <span class="detail-value" id="patient-name">—</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Gender</span>
+              <span class="detail-value" id="patient-gender">—</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Birth Date</span>
+              <span class="detail-value" id="patient-birthdate">—</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Age</span>
+              <span class="detail-value" id="patient-age">—</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Recent Results (Observations) -->
+        <section class="card" aria-labelledby="results-heading">
+          <h2 id="results-heading" class="card-title">Recent results</h2>
+          
+          <!-- Inline Error Banner for Observation Search Failure -->
+          <div id="obs-error-banner" class="status-box error-inline" style="display: none;" role="alert"></div>
+
+          <!-- Empty State Banner (When 0 matching observations exist) -->
+          <div id="obs-empty-state" class="status-box empty" style="display: none;">
+            <p>The sandbox patient has no matching observations.</p>
+          </div>
+
+          <!-- Observations Results Table -->
+          <table class="results-table" id="observations-table">
+            <thead>
+              <tr>
+                <th scope="col">Observation</th>
+                <th scope="col">Result</th>
+                <th scope="col">Date Recorded</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Height</th>
+                <td id="height-value">—</td>
+                <td id="height-date">—</td>
+              </tr>
+              <tr>
+                <th scope="row">Blood pressure</th>
+                <td id="bp-value">—</td>
+                <td id="bp-date">—</td>
+              </tr>
+              <tr>
+                <th scope="row">HDL</th>
+                <td id="hdl-value">—</td>
+                <td id="hdl-date">—</td>
+              </tr>
+              <tr>
+                <th scope="row">LDL</th>
+                <td id="ldl-value">—</td>
+                <td id="ldl-date">—</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+      </main>
+    </div>
+
+  </div>
+
+  <script>
+    /**
+     * Function: fetchPatientData
+     * What it requests: Reads the Patient resource for the authorized patient from the FHIR server.
+     * Which field it reads: Issues client.patient.read() which fetches the current Patient resource.
+     * What the student should see: Resolves with the FHIR Patient resource object.
+     */
+    function fetchPatientData(client) {
+      return client.patient.read();
+    }
+
+    /**
+     * Function: fetchObservationData
+     * What it requests: Queries the FHIR server for Observation resources matching the authorized patient's ID and target LOINC codes.
+     * Which field it reads: Reads client.patient.id to construct the FHIR query "Observation?patient={id}&code=8302-2,85354-9,8480-6,8462-4,2085-9,13457-7".
+     * What the student should see: Resolves with an array of Observation resource objects retrieved from the FHIR server.
+     */
+    function fetchObservationData(client) {
+      const patientId = client.patient.id;
+      if (!patientId) {
+        return Promise.reject(new Error("No patient ID available from the authorized FHIR client context."));
+      }
+      const loincCodes = ['8302-2', '85354-9', '8480-6', '8462-4', '2085-9', '13457-7'].join(',');
+      const queryUrl = `Observation?patient=${encodeURIComponent(patientId)}&code=${loincCodes}`;
+      
+      return client.request(queryUrl).then(function(response) {
+        return extractResources(response);
+      });
+    }
+
+    /**
+     * Function: extractResources
+     * What it requests: Converts a FHIR search response (Bundle or Array) into a normalized array of resources.
+     * Which field it reads: Reads response.resourceType and response.entry[].resource.
+     * What the student should see: A flat JavaScript array of Observation resource objects.
+     */
+    function extractResources(response) {
+      if (!response) return [];
+      if (Array.isArray(response)) return response;
+      if (response.resourceType === 'Bundle' && Array.isArray(response.entry)) {
+        return response.entry.map(e => e.resource).filter(Boolean);
+      }
+      if (response.resourceType === 'Observation') {
+        return [response];
+      }
+      return [];
+    }
+
+    /**
+     * Function: parsePatientIdentity
+     * What it requests: Extracts and formats patient demographic information defensively.
+     * Which field it reads: Reads patient.name list (use, text, given, family), patient.gender, and patient.birthDate.
+     * What the student should see: An object with defensive strings for name, gender, birth date, and calculated age.
+     */
+    function parsePatientIdentity(patient) {
+      let nameStr = 'Not recorded';
+      if (patient && Array.isArray(patient.name) && patient.name.length > 0) {
+        // Find official name or fallback to first name entry
+        const officialName = patient.name.find(n => n && n.use === 'official') || patient.name[0];
+        if (officialName) {
+          if (officialName.text && officialName.text.trim() !== '') {
+            nameStr = officialName.text.trim();
+          } else {
+            const givenParts = Array.isArray(officialName.given) ? officialName.given.filter(Boolean).join(' ') : '';
+            const familyPart = officialName.family || '';
+            const constructed = `${givenParts} ${familyPart}`.trim();
+            if (constructed !== '') {
+              nameStr = constructed;
+            }
+          }
+        }
+      }
+
+      const genderStr = (patient && patient.gender) ? (patient.gender.charAt(0).toUpperCase() + patient.gender.slice(1)) : 'Not recorded';
+      const birthDateRaw = (patient && patient.birthDate) ? patient.birthDate : '';
+      const birthDateFormatted = birthDateRaw ? formatDate(birthDateRaw) : 'Not recorded';
+      const ageStr = birthDateRaw ? calculateAge(birthDateRaw) : 'Not recorded';
+
+      return {
+        name: nameStr,
+        gender: genderStr,
+        birthDate: birthDateFormatted,
+        age: ageStr
+      };
+    }
+
+    /**
+     * Function: calculateAge
+     * What it requests: Computes patient age in years from birth date string.
+     * Which field it reads: Reads birthDate string.
+     * What the student should see: Age formatted as a string (e.g. "42 years") or "Not recorded".
+     */
+    function calculateAge(birthDateStr) {
+      if (!birthDateStr) return 'Not recorded';
+      const birthDate = new Date(birthDateStr);
+      if (isNaN(birthDate.getTime())) return 'Not recorded';
+      const today = new Date();
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const m = today.getMonth() - birthDate.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+      }
+      return age >= 0 ? `${age} years` : 'Not recorded';
+    }
+
+    /**
+     * Function: formatDate
+     * What it requests: Formats ISO date strings into a readable locale date format.
+     * Which field it reads: Reads date string.
+     * What the student should see: Formatted date string (e.g., "May 12, 2023").
+     */
+    function formatDate(dateString) {
+      if (!dateString) return '—';
+      const d = new Date(dateString);
+      if (isNaN(d.getTime())) return dateString;
+      return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    /**
+     * Function: hasLoincCode
+     * What it requests: Evaluates whether an Observation or component contains a specific LOINC code.
+     * Which field it reads: Reads codingContainer.code.coding[].code.
+     * What the student should see: Boolean true if the LOINC code is found, false otherwise.
+     */
+    function hasLoincCode(codingContainer, codeToMatch) {
+      if (!codingContainer || !codingContainer.code) return false;
+      const codings = codingContainer.code.coding;
+      if (!Array.isArray(codings)) return false;
+      return codings.some(c => String(c.code).trim() === String(codeToMatch).trim());
+    }
+
+    /**
+     * Function: getObservationDate
+     * What it requests: Retrieves the date timestamp from an Observation resource.
+     * Which field it reads: Reads effectiveDateTime, issued, or effectivePeriod.start.
+     * What the student should see: Raw ISO date string of the observation timestamp.
+     */
+    function getObservationDate(obs) {
+      if (!obs) return '';
+      if (obs.effectiveDateTime) return obs.effectiveDateTime;
+      if (obs.issued) return obs.issued;
+      if (obs.effectivePeriod && obs.effectivePeriod.start) return obs.effectivePeriod.start;
+      return '';
+    }
+
+    /**
+     * Function: sortObservationsByDateDesc
+     * What it requests: Sorts Observation resources in descending order by timestamp (newest first).
+     * Which field it reads: Reads effectiveDateTime/issued values via getObservationDate.
+     * What the student should see: Array of Observation resources sorted newest first.
+     */
+    function sortObservationsByDateDesc(obsArray) {
+      return obsArray.slice().sort((a, b) => {
+        const dateA = new Date(getObservationDate(a)).getTime() || 0;
+        const dateB = new Date(getObservationDate(b)).getTime() || 0;
+        return dateB - dateA;
+      });
+    }
+
+    /**
+     * Function: formatQuantityValue
+     * What it requests: Formats a valueQuantity structure into a combined value and unit string.
+     * Which field it reads: Reads valueQuantity.value and valueQuantity.unit (or valueQuantity.code).
+     * What the student should see: String combining number and unit (e.g., "175 cm") or "Not recorded".
+     */
+    function formatQuantityValue(vq) {
+      if (!vq || vq.value === undefined || vq.value === null || vq.value === '') {
+        return 'Not recorded';
+      }
+      const unit = vq.unit || vq.code || '';
+      return unit ? `${vq.value} ${unit}`.trim() : `${vq.value}`;
+    }
+
+    /**
+     * Function: parseSingleObservation
+     * What it requests: Finds the most recent observation matching a single LOINC code (Height, HDL, or LDL).
+     * Which field it reads: Reads code.coding, effectiveDateTime/issued, and valueQuantity.
+     * What the student should see: Object containing formatted value string, date string, and boolean hasData flag.
+     */
+    function parseSingleObservation(observations, loincCode) {
+      const matches = observations.filter(obs => hasLoincCode(obs, loincCode));
+      if (matches.length === 0) {
+        return { value: 'Not recorded', date: '—', hasData: false };
+      }
+      const latest = sortObservationsByDateDesc(matches)[0];
+      const dateStr = getObservationDate(latest);
+      const formattedVal = formatQuantityValue(latest.valueQuantity);
+      
+      return {
+        value: formattedVal,
+        date: dateStr ? formatDate(dateStr) : '—',
+        hasData: formattedVal !== 'Not recorded'
+      };
+    }
+
+    /**
+     * Function: parseBloodPressure
+     * What it requests: Extracts blood pressure values, preferring panel 85354-9 with components 8480-6 and 8462-4, or fallback separate observations.
+     * Which field it reads: Reads component[].code.coding, component[].valueQuantity, valueQuantity, and effectiveDateTime/issued.
+     * What the student should see: Object with formatted "systolic/diastolic unit" string (e.g., "120/80 mmHg") and date, or "Not recorded".
+     */
+    function parseBloodPressure(observations) {
+      // 1. Try finding blood pressure panel (85354-9) or observation containing both component codes
+      const panelMatches = observations.filter(obs => {
+        if (hasLoincCode(obs, '85354-9')) return true;
+        if (Array.isArray(obs.component)) {
+          const hasSys = obs.component.some(c => hasLoincCode(c, '8480-6'));
+          const hasDia = obs.component.some(c => hasLoincCode(c, '8462-4'));
+          return hasSys && hasDia;
+        }
+        return false;
+      });
+
+      if (panelMatches.length > 0) {
+        const latestPanel = sortObservationsByDateDesc(panelMatches)[0];
+        if (Array.isArray(latestPanel.component)) {
+          const sysComp = latestPanel.component.find(c => hasLoincCode(c, '8480-6'));
+          const diaComp = latestPanel.component.find(c => hasLoincCode(c, '8462-4'));
+          
+          const sysVal = sysComp && sysComp.valueQuantity && sysComp.valueQuantity.value !== undefined ? sysComp.valueQuantity.value : null;
+          const diaVal = diaComp && diaComp.valueQuantity && diaComp.valueQuantity.value !== undefined ? diaComp.valueQuantity.value : null;
+          const unit = (sysComp && sysComp.valueQuantity && (sysComp.valueQuantity.unit || sysComp.valueQuantity.code)) ||
+                       (diaComp && diaComp.valueQuantity && (diaComp.valueQuantity.unit || diaComp.valueQuantity.code)) || 'mmHg';
+
+          if (sysVal !== null && diaVal !== null) {
+            const dateStr = getObservationDate(latestPanel);
+            return {
+              value: `${sysVal}/${diaVal} ${unit}`,
+              date: dateStr ? formatDate(dateStr) : '—',
+              hasData: true
+            };
+          }
+        }
+      }
+
+      // 2. Fallback: Separate observation resources for Systolic (8480-6) and Diastolic (8462-4)
+      const sysMatches = observations.filter(obs => hasLoincCode(obs, '8480-6'));
+      const diaMatches = observations.filter(obs => hasLoincCode(obs, '8462-4'));
+
+      if (sysMatches.length > 0 && diaMatches.length > 0) {
+        const latestSys = sortObservationsByDateDesc(sysMatches)[0];
+        const latestDia = sortObservationsByDateDesc(diaMatches)[0];
+
+        const sysVal = latestSys.valueQuantity && latestSys.valueQuantity.value !== undefined ? latestSys.valueQuantity.value : null;
+        const diaVal = latestDia.valueQuantity && latestDia.valueQuantity.value !== undefined ? latestDia.valueQuantity.value : null;
+        const unit = (latestSys.valueQuantity && (latestSys.valueQuantity.unit || latestSys.valueQuantity.code)) ||
+                     (latestDia.valueQuantity && (latestDia.valueQuantity.unit || latestDia.valueQuantity.code)) || 'mmHg';
+
+        if (sysVal !== null && diaVal !== null) {
+          const dateSys = getObservationDate(latestSys);
+          const dateDia = getObservationDate(latestDia);
+          const latestDateStr = (new Date(dateSys).getTime() >= new Date(dateDia).getTime()) ? dateSys : dateDia;
+          return {
+            value: `${sysVal}/${diaVal} ${unit}`,
+            date: latestDateStr ? formatDate(latestDateStr) : '—',
+            hasData: true
+          };
+        }
+      }
+
+      return { value: 'Not recorded', date: '—', hasData: false };
+    }
+
+    /**
+     * Function: renderPatientIdentity
+     * What it requests: Updates the DOM with patient identity values.
+     * Which field it reads: Reads patient info object (name, gender, birthDate, age).
+     * What the student should see: Main header title updated to patient name, and patient identity section populated.
+     */
+    function renderPatientIdentity(patientInfo) {
+      document.getElementById('page-main-title').textContent = `${patientInfo.name}'s Record`;
+      document.getElementById('patient-name').textContent = patientInfo.name;
+      document.getElementById('patient-gender').textContent = patientInfo.gender;
+      document.getElementById('patient-birthdate').textContent = patientInfo.birthDate;
+      document.getElementById('patient-age').textContent = patientInfo.age;
+    }
+
+    /**
+     * Function: renderObservations
+     * What it requests: Parses observations array and renders the 4 rows (Height, BP, HDL, LDL) in the table.
+     * Which field it reads: Reads observations array and updates table cells and empty state banner.
+     * What the student should see: The 4 observation rows populated with values/units/dates, or empty state message if no observations exist.
+     */
+    function renderObservations(observations) {
+      const heightRes = parseSingleObservation(observations, '8302-2');
+      const bpRes = parseBloodPressure(observations);
+      const hdlRes = parseSingleObservation(observations, '2085-9');
+      const ldlRes = parseSingleObservation(observations, '13457-7');
+
+      const results = [
+        { id: 'height', data: heightRes },
+        { id: 'bp', data: bpRes },
+        { id: 'hdl', data: hdlRes },
+        { id: 'ldl', data: ldlRes }
+      ];
+
+      let anyDataFound = false;
+
+      results.forEach(item => {
+        const valueEl = document.getElementById(`${item.id}-value`);
+        const dateEl = document.getElementById(`${item.id}-date`);
+
+        if (item.data.hasData) {
+          anyDataFound = true;
+          valueEl.textContent = item.data.value;
+          valueEl.className = 'value-highlight';
+          dateEl.textContent = item.data.date;
+        } else {
+          valueEl.textContent = 'Not recorded';
+          valueEl.className = 'not-recorded';
+          dateEl.textContent = '—';
+        }
+      });
+
+      const emptyStateEl = document.getElementById('obs-empty-state');
+      if (!anyDataFound && observations.length === 0) {
+        emptyStateEl.style.display = 'block';
+      } else {
+        emptyStateEl.style.display = 'none';
+      }
+    }
+
+    /**
+     * Function: renderObservationError
+     * What it requests: Displays plain-language error message when observation search fails.
+     * Which field it reads: Reads error message string.
+     * What the student should see: Inline error banner displayed under Recent results section while keeping patient identity intact.
+     */
+    function renderObservationError(message) {
+      const errorBanner = document.getElementById('obs-error-banner');
+      errorBanner.textContent = `⚠️ Observation Error: ${message}`;
+      errorBanner.style.display = 'block';
+      
+      // Still show empty/default values in table rows
+      renderObservations([]);
+    }
+
+    /**
+     * Function: renderGlobalError
+     * What it requests: Displays top-level error message when Patient resource read fails.
+     * Which field it reads: Reads error message string.
+     * What the student should see: Red error box displayed explaining the failure.
+     */
+    function renderGlobalError(message) {
+      const globalErrorBox = document.getElementById('global-error');
+      globalErrorBox.textContent = `⚠️ Patient Read Error: ${message}`;
+      globalErrorBox.style.display = 'block';
+    }
+
+    /**
+     * Function: showSignedOutView
+     * What it requests: Switches UI to the signed-out container state.
+     * Which field it reads: Reads DOM display state.
+     * What the student should see: Signed-out welcome screen with sign-in and health check buttons.
+     */
+    function showSignedOutView() {
+      document.getElementById('signed-out-view').style.display = 'block';
+      document.getElementById('signed-in-view').style.display = 'none';
+    }
+
+    /**
+     * Function: signOut
+     * What it requests: Clears SMART on FHIR authorization tokens from browser storage.
+     * Which field it reads: Clears sessionStorage.
+     * What the student should see: Session tokens erased and app returns to signed-out view.
+     */
+    function signOut() {
+      sessionStorage.clear();
+      window.location.href = 'index.html';
+    }
+
+    /**
+     * Function: initSmartApp
+     * What it requests: Invokes FHIR.oauth2.ready() to complete authentication.
+     * Which field it reads: Reads state/code parameters from current URL or sessionStorage.
+     * What the student should see: Executes patient and observation requests on auth success, or displays signed-out view.
+     */
+    document.addEventListener('DOMContentLoaded', function() {
+      FHIR.oauth2.ready()
+        .then(function(client) {
+          showSignedInState();
+
+          // 1. Fetch Patient Identity
+          fetchPatientData(client)
+            .then(function(patientResource) {
+              const patientInfo = parsePatientIdentity(patientResource);
+              renderPatientIdentity(patientInfo);
+              
+              document.getElementById('loading-state').style.display = 'none';
+              document.getElementById('patient-content').style.display = 'block';
+
+              // 2. Fetch Observation Data
+              fetchObservationData(client)
+                .then(function(observations) {
+                  renderObservations(observations);
+                })
+                .catch(function(obsError) {
+                  console.error('Observation fetch failed:', obsError);
+                  renderObservationError('Unable to load observation results from the FHIR server. (' + (obsError.message || 'Search request failed') + ')');
+                });
+            })
+            .catch(function(patientError) {
+              console.error('Patient read failed:', patientError);
+              document.getElementById('loading-state').style.display = 'none';
+              renderGlobalError('Unable to load patient record identity. (' + (patientError.message || 'Patient read failed') + ')');
+            });
+        })
+        .catch(function(error) {
+          console.log('Signed out or auth error:', error);
+          showSignedOutView();
+        });
+    });
+
+    /**
+     * Function: showSignedInState
+     * What it requests: Prepares UI DOM elements for signed-in loading sequence.
+     * Which field it reads: Adjusts style.display properties.
+     * What the student should see: Signed-in view header and loading indicator displayed.
+     */
+    function showSignedInState() {
+      document.getElementById('signed-out-view').style.display = 'none';
+      document.getElementById('signed-in-view').style.display = 'block';
+      document.getElementById('loading-state').style.display = 'block';
+      document.getElementById('patient-content').style.display = 'none';
+      document.getElementById('global-error').style.display = 'none';
+    }
   </script>
 </body>
 </html>
